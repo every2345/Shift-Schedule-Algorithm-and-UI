@@ -14,48 +14,61 @@ class ShiftScheduler:
         self.name_entries = []
         self.manual_events = {} 
 
-        # --- 1. Khung nhập liệu ---
-        input_frame = tk.Frame(self.root, padx=10, pady=10)
-        input_frame.pack(fill="x")
+        # --- 1. Khung nhập liệu chính ---
+        # --- FRAME 1: Cấu hình thông tin (Số NV, Ngày tháng, Excel) ---
+        self.config_frame = tk.Frame(self.root, padx=15, pady=10)
+        self.config_frame.pack(fill="x")
 
-        tk.Label(input_frame, text="Số nhân viên:").grid(row=0, column=0, sticky="w")
-        self.entry_staff = tk.Entry(input_frame, width=10)
+        # Hàng 0 của config_frame: Các ô nhập liệu
+        tk.Label(self.config_frame, text="Số nhân viên:", font=('Arial', 10)).grid(row=0, column=0, sticky="w", pady=5)
+        self.entry_staff = tk.Entry(self.config_frame, width=8, font=('Arial', 10))
         self.entry_staff.grid(row=0, column=1, padx=5, sticky="w")
         self.entry_staff.insert(0, "4")
 
-        tk.Label(input_frame, text="Bắt đầu:").grid(row=0, column=2, padx=5)
-        self.entry_start = tk.Entry(input_frame, width=12)
-        self.entry_start.grid(row=0, column=3, padx=5)
+        tk.Label(self.config_frame, text="Bắt đầu:", font=('Arial', 10)).grid(row=0, column=2, padx=10, sticky="w")
+        self.entry_start = tk.Entry(self.config_frame, width=12, font=('Arial', 10))
+        self.entry_start.grid(row=0, column=3, padx=5, sticky="w")
         self.entry_start.insert(0, "21/04/2026")
 
-        tk.Label(input_frame, text="Kết thúc:").grid(row=0, column=4, padx=5)
-        self.entry_end = tk.Entry(input_frame, width=12)
-        self.entry_end.grid(row=0, column=5, padx=5)
+        tk.Label(self.config_frame, text="Kết thúc:", font=('Arial', 10)).grid(row=0, column=4, padx=10, sticky="w")
+        self.entry_end = tk.Entry(self.config_frame, width=12, font=('Arial', 10))
+        self.entry_end.grid(row=0, column=5, padx=5, sticky="w")
         self.entry_end.insert(0, "20/05/2026")
 
-        # NÚT BƯỚC 1: Tạo bảng nhập liệu tuần trước
-        tk.Button(input_frame, text="📝 1. Khởi tạo Bảng Tuần Trước", command=self.create_prev_week_grid, 
-                  bg="#FF9800", fg="white", font=('Arial', 10, 'bold')).grid(row=1, column=0, columnspan=3, pady=10, sticky="w")
+        # Khung nhỏ chứa nút Excel
+        excel_frame = tk.Frame(self.config_frame)
+        excel_frame.grid(row=0, column=6, padx=30, sticky="e")
+        tk.Button(excel_frame, text="📥 Nhập Excel", command=self.import_excel, bg="#FF9800", fg="white", width=12).pack(side="left", padx=5)
+        tk.Button(excel_frame, text="📤 Xuất Excel", command=self.export_excel, bg="#009688", fg="white", width=12).pack(side="left", padx=5)
 
-        # NÚT BƯỚC 2: Tạo lịch mới
-        tk.Button(input_frame, text="🔥 2. Tạo Lịch Mới", command=self.generate_schedule, 
-                  bg="#4CAF50", fg="white", font=('Arial', 10, 'bold')).grid(row=1, column=3, columnspan=3, pady=10, sticky="w")
 
-        # Khung chứa bảng nhập lịch sử tuần trước
-        self.prev_grid_frame = tk.Frame(input_frame)
-        self.prev_grid_frame.grid(row=2, column=0, columnspan=6, pady=5, sticky="w")
-        
-        # Từ điển lưu trữ các ô nhập liệu của bảng tuần trước
+        # --- FRAME 2: Các nút chức năng chính (Khởi tạo, Tạo lịch) ---
+        self.action_frame = tk.Frame(self.root, padx=15, pady=5)
+        self.action_frame.pack(fill="x")
+
+        tk.Button(self.action_frame, text="📝 1. Khởi tạo Bảng Tuần Trước", command=self.create_prev_week_grid, 
+                  bg="#FF9800", fg="white", font=('Arial', 10, 'bold'), height=1).grid(row=0, column=0, columnspan=3, sticky="we", padx=2)
+
+        tk.Button(self.action_frame, text="🔥 2. Tạo Lịch Mới", command=self.generate_schedule, 
+                  bg="#4CAF50", fg="white", font=('Arial', 10, 'bold'), height=1).grid(row=0, column=3, columnspan=3, sticky="we", padx=2)
+
+
+        # --- FRAME 3: Khung chứa bảng nhập lịch sử tuần trước (Tách riêng biệt) ---
+        # Dùng self.root làm cha thay vì input_frame
+        self.history_container = tk.Frame(self.root, padx=15, pady=10)
+        self.history_container.pack(fill="x")
+
+        # Đây là khung thực tế mà hàm create_prev_week_grid sẽ vẽ các ô vào
+        self.prev_grid_frame = tk.Frame(self.history_container)
+        self.prev_grid_frame.pack(fill="x") 
+
         self.prev_shift_entries = {}
 
-        # Nút điều khiển Excel
-        excel_frame = tk.Frame(input_frame)
-        excel_frame.grid(row=0, column=6, padx=20)
-        
-        tk.Button(excel_frame, text="📥 Nhập Excel", command=self.import_excel, bg="#FF9800", fg="white").pack(side="left", padx=2)
-        tk.Button(excel_frame, text="📤 Xuất Excel", command=self.export_excel, bg="#009688", fg="white").pack(side="left", padx=2)
-
         # --- 2. Khung Thống kê ---
+        # Thêm một đường kẻ ngang để phân tách
+        separator = tk.Frame(self.root, height=2, bd=1, relief="sunken")
+        separator.pack(fill="x", padx=10, pady=5)
+
         self.stats_frame = tk.Frame(self.root, padx=10, pady=10)
         self.stats_frame.pack(fill="x")
 
@@ -297,7 +310,7 @@ class ShiftScheduler:
         # ==========================================
         # BẢNG 2: NGHỈ PHÉP & NGHỈ BỆNH (Nhập ngày)
         # ==========================================
-        tk.Label(frame_leave, text="NGHỈ PHÉP/BỆNH (VD: 25/04, 26/04)", font=('Arial', 9, 'bold')).grid(row=0, column=0, columnspan=3, pady=2)
+        tk.Label(frame_leave, text="NGHỈ PHÉP/BỆNH", font=('Arial', 9, 'bold')).grid(row=0, column=0, columnspan=3, pady=2)
         headers_leave = ["Nhân viên", "Nghỉ Phép", "Nghỉ Bệnh"]
         for col, text in enumerate(headers_leave):
             tk.Label(frame_leave, text=text, borderwidth=1, relief="solid", width=12, bg="#FFE699").grid(row=1, column=col, sticky="nsew")
@@ -317,7 +330,7 @@ class ShiftScheduler:
         # ==========================================
         # BẢNG 3: CA CHỈ ĐỊNH CỐ ĐỊNH (Nhập ngày)
         # ==========================================
-        tk.Label(frame_assign, text="CHỈ ĐỊNH CA (VD: 28/04, 01/05)", font=('Arial', 9, 'bold')).grid(row=0, column=0, columnspan=6, pady=2)
+        tk.Label(frame_assign, text="CHỈ ĐỊNH CA", font=('Arial', 9, 'bold')).grid(row=0, column=0, columnspan=6, pady=2)
         headers_assign = ["Nhân viên", "Ca 1", "Ca 2", "Ca 3", "Ca 4", "Off"]
         for col, text in enumerate(headers_assign):
             tk.Label(frame_assign, text=text, borderwidth=1, relief="solid", width=8 if col>0 else 12, bg="#C6E0B4").grid(row=1, column=col, sticky="nsew")
